@@ -214,6 +214,7 @@ jobs:
         # Report-only upload: keep the job green when the shared artifact storage quota is full.
         continue-on-error: true
         uses: actions/upload-artifact@v7
+        continue-on-error: true
         with:
           name: newman-comprehensive-reports-${{ github.run_number }}
           path: reports/newman-comprehensive/
@@ -473,11 +474,9 @@ jobs:
               ;;
             *)
               # NOREPORT / unknown: Newman produced no parseable report. Surface as a
-              # distinct CI-infra failure so it is never mistaken for an API regression,
-              # and do NOT fail the regression gate on it (avoids perpetual red from
-              # an infra hiccup — the original #1138 symptom).
-              echo "::warning title=Newman report missing::Newman produced no parseable results JSON — CI/infra failure, not an API regression (verdict=${VERDICT}). Check the run-newman-with-openapi.sh logs and the uploaded artifact."
-              exit 0
+              # distinct CI-infra failure so it is never mistaken for an API regression.
+              echo "::error title=Newman report missing::Newman produced no parseable results JSON — CI/infra failure, not an API regression (verdict=${VERDICT}). Check the run-newman-with-openapi.sh logs and the uploaded artifact."
+              exit 1
               ;;
           esac
 
@@ -517,6 +516,7 @@ jobs:
         # Report-only upload: keep the job green when the shared artifact storage quota is full.
         continue-on-error: true
         uses: actions/upload-artifact@v7
+        continue-on-error: true
         with:
           name: pagination-validation-reports-${{ github.run_number }}
           path: reports/newman-pagination-validation/
@@ -562,6 +562,7 @@ jobs:
         # Report-only upload: keep the job green when the shared artifact storage quota is full.
         continue-on-error: true
         uses: actions/upload-artifact@v7
+        continue-on-error: true
         with:
           name: performance-benchmark-${{ github.run_number }}
           path: reports/newman-comprehensive/
@@ -654,12 +655,13 @@ jobs:
       - name: Wait for MySQL
         run: |
           echo "Waiting for MySQL to be ready..."
-          # shellcheck disable=SC2016 # the inner shell expands the exported variables
-          timeout 60 bash -c 'until mysqladmin ping -h 127.0.0.1 -P "$DB_PORT" -u root -ptest --silent; do
-            echo "MySQL not ready yet, waiting..."
+          # The service healthcheck already runs mysqladmin inside the container.
+          # The fleet runner image does not ship a host mysqladmin; probe the published port.
+          timeout 60 bash -c "until (echo > /dev/tcp/127.0.0.1/\"\$DB_PORT\") >/dev/null 2>&1; do
+            echo 'MySQL not ready yet, waiting...'
             sleep 2
-          done'
-          echo "✅ MySQL is ready"
+          done"
+          echo "MySQL is ready"
 
       - name: Wait for Redis
         run: |
@@ -909,6 +911,7 @@ jobs:
         # Report-only upload: keep the job green when the shared artifact storage quota is full.
         continue-on-error: true
         uses: actions/upload-artifact@v7
+        continue-on-error: true
         with:
           name: newman-local-dev-reports-${{ github.run_number }}
           path: reports/newman-local-dev/
@@ -919,6 +922,7 @@ jobs:
         # Report-only upload: keep the job green when the shared artifact storage quota is full.
         continue-on-error: true
         uses: actions/upload-artifact@v7
+        continue-on-error: true
         with:
           name: dev-server-logs-${{ github.run_number }}
           path: dev-server.log
@@ -1096,6 +1100,7 @@ jobs:
         # Report-only upload: keep the job green when the shared artifact storage quota is full.
         continue-on-error: true
         uses: actions/upload-artifact@v7
+        continue-on-error: true
         with:
           name: schema-contract-test-results-${{ github.run_number }}
           path: reports/newman/
